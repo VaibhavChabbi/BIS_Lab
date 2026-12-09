@@ -1,37 +1,70 @@
+
 import random
 
-n = 10
-particles = [random.uniform(-10, 10) for _ in range(n)]
-velocities = [0.0] * n
+random.seed(10)
 
-pbest = particles.copy()
-gbest = min(pbest, key=lambda x: x**2)
+population = [
+    "00101",
+    "01010",
+    "10100",
+    "11100",
+    "11111"
+]
 
-w = 0.5
-c1 = 1.5
-c2 = 1.5
+def decode(chromosome):
+    return int(chromosome, 2)
 
-for iteration in range(100):
+def fitness(chromosome):
+    x = decode(chromosome)
+    return x ** 2
 
-    for i in range(n):
+def selection(population):
+    return max(population, key=fitness)
 
-        r1 = random.random()
-        r2 = random.random()
+def crossover(p1, p2):
+    point = random.randint(1, len(p1) - 1)
+    c1 = p1[:point] + p2[point:]
+    c2 = p2[:point] + p1[point:]
+    return c1, c2
 
-        velocities[i] = (
-            w * velocities[i]
-            + c1 * r1 * (pbest[i] - particles[i])
-            + c2 * r2 * (gbest - particles[i])
-        )
+def mutation(chromosome):
+    chromosome = list(chromosome)
+    index = random.randint(0, len(chromosome) - 1)
+    chromosome[index] = (
+        '1' if chromosome[index] == '0' else '0'
+    )
+    return ''.join(chromosome)
 
-        particles[i] += velocities[i]
+print("Initial Population:")
+for chromosome in population:
+    print(chromosome, "Fitness =", fitness(chromosome))
 
-        particles[i] = max(-10, min(10, particles[i]))
+best = selection(population)
 
-        if particles[i]**2 < pbest[i]**2:
-            pbest[i] = particles[i]
+for generation in range(10):
+    new_population = [best]
 
-    gbest = min(pbest, key=lambda x: x**2)
+    while len(new_population) < len(population):
+        p1 = selection(population)
+        p2 = random.choice(population)
 
-print("Best Solution:", round(gbest, 5))
-print("Minimum Fitness:", round(gbest**2, 8))
+        c1, c2 = crossover(p1, p2)
+
+        if random.random() < 0.1:
+            c1 = mutation(c1)
+
+        if random.random() < 0.1:
+            c2 = mutation(c2)
+
+        new_population.extend([c1, c2])
+
+    population = new_population[:len(population)]
+    current_best = selection(population)
+
+    if fitness(current_best) > fitness(best):
+        best = current_best
+
+print("\nBest Solution:", best)
+print("Decimal Value:", decode(best))
+print("Maximum Fitness:", fitness(best))
+print("Optimization Completed")
