@@ -1,0 +1,53 @@
+import random
+
+def fitness(x):
+    return x ** 2
+
+n = 10
+iterations = 100
+
+# Initialize wolves
+wolves = [random.uniform(-10, 10) for _ in range(n)]
+
+for iteration in range(iterations):
+
+    wolves.sort(key=fitness)
+
+    alpha = wolves[0]
+    beta = wolves[1]
+    delta = wolves[2]
+
+    a = 2 - (2 * iteration / iterations)
+
+    new_wolves = []
+
+    for wolf in wolves:
+
+        positions = []
+
+        for leader in [alpha, beta, delta]:
+
+            r1 = random.random()
+            r2 = random.random()
+
+            A = 2 * a * r1 - a
+            C = 2 * r2
+
+            D = abs(C * leader - wolf)
+
+            X = leader - A * D
+
+            positions.append(X)
+
+        new_position = sum(positions) / 3
+
+        new_position = max(-10, min(10, new_position))
+
+        new_wolves.append(new_position)
+
+    wolves = new_wolves
+
+best = min(wolves, key=fitness)
+
+print("Best Solution:", round(best, 5))
+print("Minimum Fitness:", round(fitness(best), 8))
