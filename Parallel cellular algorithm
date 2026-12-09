@@ -1,92 +1,68 @@
 
 import random
 
-# Objective function
-def fitness(x):
-    return x ** 2
+random.seed(42)
 
-# Parameters
-rows = 4
-cols = 4
+def fitness(x, y):
+    return x**2 + y**2
+
+num_cells = 25
 iterations = 100
-mutation_rate = 0.1
 
-# Initialize cellular grid
-grid = [
-    [random.uniform(-10, 10) for _ in range(cols)]
-    for _ in range(rows)
+# Initialize 25 cells with random positions
+cells = [
+    [random.uniform(-10, 10), random.uniform(-10, 10)]
+    for _ in range(num_cells)
 ]
 
-# Find the best cell
-best_solution = min(
-    (cell for row in grid for cell in row),
-    key=fitness
-)
+best_solution = None
+best_fitness = float('inf')
 
-# Get neighboring cells (up, down, left, right)
-def get_neighbors(i, j):
-    neighbors = []
-
-    directions = [
-        (-1, 0), (1, 0),
-        (0, -1), (0, 1)
-    ]
-
-    for di, dj in directions:
-        ni = i + di
-        nj = j + dj
-
-        if 0 <= ni < rows and 0 <= nj < cols:
-            neighbors.append(grid[ni][nj])
-
-    return neighbors
-
-# Main algorithm
 for iteration in range(iterations):
 
-    new_grid = [row[:] for row in grid]
+    new_cells = []
 
-    for i in range(rows):
-        for j in range(cols):
+    for i in range(num_cells):
 
-            neighbors = get_neighbors(i, j)
+        current = cells[i]
 
-            # Find the best neighboring solution
-            best_neighbor = min(neighbors, key=fitness)
+        # Select neighbouring cells
+        left = cells[(i - 1) % num_cells]
+        right = cells[(i + 1) % num_cells]
 
-            # Update cell using its best neighbor
-            new_solution = (
-                grid[i][j] + best_neighbor
-            ) / 2
+        candidates = [current, left, right]
 
-            # Random mutation
-            if random.random() < mutation_rate:
-                new_solution += random.uniform(-1, 1)
+        # Select the best neighbouring solution
+        neighbour = min(
+            candidates,
+            key=lambda p: fitness(p[0], p[1])
+        )
 
-            # Restrict solution to search space
-            new_solution = max(-10, min(10, new_solution))
+        # Update cell position
+        x = neighbour[0] + random.uniform(-0.1, 0.1)
+        y = neighbour[1] + random.uniform(-0.1, 0.1)
 
-            # Accept better solution
-            if fitness(new_solution) < fitness(grid[i][j]):
-                new_grid[i][j] = new_solution
+        x = max(-10, min(10, x))
+        y = max(-10, min(10, y))
 
-    # Update the entire grid simultaneously
-    grid = new_grid
+        new_cells.append([x, y])
 
-    # Update global best
-    current_best = min(
-        (cell for row in grid for cell in row),
-        key=fitness
-    )
+    cells = new_cells
 
-    if fitness(current_best) < fitness(best_solution):
-        best_solution = current_best
+    for cell in cells:
+        value = fitness(cell[0], cell[1])
 
-# Display results
-print("Final Cellular Grid:")
+        if value < best_fitness:
+            best_fitness = value
+            best_solution = cell.copy()
 
-for row in grid:
-    print([round(x, 4) for x in row])
+print("Parallel Cellular Algorithm")
+print("Number of cells:", num_cells)
+print("Number of iterations:", iterations)
 
-print("\nBest Solution:", round(best_solution, 6))
-print("Minimum Fitness:", round(fitness(best_solution), 8))
+print(
+    "Best Solution (x,y):",
+    best_solution
+)
+
+print("Minimum Fitness Value:", best_fitness)
