@@ -1,0 +1,92 @@
+
+import random
+
+# Objective function
+def fitness(x):
+    return x ** 2
+
+# Parameters
+rows = 4
+cols = 4
+iterations = 100
+mutation_rate = 0.1
+
+# Initialize cellular grid
+grid = [
+    [random.uniform(-10, 10) for _ in range(cols)]
+    for _ in range(rows)
+]
+
+# Find the best cell
+best_solution = min(
+    (cell for row in grid for cell in row),
+    key=fitness
+)
+
+# Get neighboring cells (up, down, left, right)
+def get_neighbors(i, j):
+    neighbors = []
+
+    directions = [
+        (-1, 0), (1, 0),
+        (0, -1), (0, 1)
+    ]
+
+    for di, dj in directions:
+        ni = i + di
+        nj = j + dj
+
+        if 0 <= ni < rows and 0 <= nj < cols:
+            neighbors.append(grid[ni][nj])
+
+    return neighbors
+
+# Main algorithm
+for iteration in range(iterations):
+
+    new_grid = [row[:] for row in grid]
+
+    for i in range(rows):
+        for j in range(cols):
+
+            neighbors = get_neighbors(i, j)
+
+            # Find the best neighboring solution
+            best_neighbor = min(neighbors, key=fitness)
+
+            # Update cell using its best neighbor
+            new_solution = (
+                grid[i][j] + best_neighbor
+            ) / 2
+
+            # Random mutation
+            if random.random() < mutation_rate:
+                new_solution += random.uniform(-1, 1)
+
+            # Restrict solution to search space
+            new_solution = max(-10, min(10, new_solution))
+
+            # Accept better solution
+            if fitness(new_solution) < fitness(grid[i][j]):
+                new_grid[i][j] = new_solution
+
+    # Update the entire grid simultaneously
+    grid = new_grid
+
+    # Update global best
+    current_best = min(
+        (cell for row in grid for cell in row),
+        key=fitness
+    )
+
+    if fitness(current_best) < fitness(best_solution):
+        best_solution = current_best
+
+# Display results
+print("Final Cellular Grid:")
+
+for row in grid:
+    print([round(x, 4) for x in row])
+
+print("\nBest Solution:", round(best_solution, 6))
+print("Minimum Fitness:", round(fitness(best_solution), 8))
