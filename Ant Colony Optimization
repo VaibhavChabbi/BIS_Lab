@@ -1,78 +1,97 @@
+
 import random
 
-# Distance matrix between four cities
+random.seed(42)
+
+NUM_CITIES = 10
+NUM_ANTS = 20
+ITERATIONS = 100
+
 distance = [
-    [0, 2, 5, 7],
-    [2, 0, 3, 6],
-    [5, 3, 0, 4],
-    [7, 6, 4, 0]
+    [0, 12, 29, 22, 13, 24, 18, 30, 25, 16],
+    [12, 0, 19, 15, 28, 20, 26, 18, 22, 27],
+    [29, 19, 0, 17, 21, 14, 23, 25, 16, 20],
+    [22, 15, 17, 0, 18, 26, 12, 21, 24, 19],
+    [13, 28, 21, 18, 0, 16, 20, 23, 19, 14],
+    [24, 20, 14, 26, 16, 0, 18, 12, 21, 25],
+    [18, 26, 23, 12, 20, 18, 0, 17, 15, 22],
+    [30, 18, 25, 21, 23, 12, 17, 0, 19, 16],
+    [25, 22, 16, 24, 19, 21, 15, 19, 0, 13],
+    [16, 27, 20, 19, 14, 25, 22, 16, 13, 0]
 ]
-
-n = 4
-ants = 10
-iterations = 100
-
-pheromone = [[1.0 for _ in range(n)] for _ in range(n)]
 
 alpha = 1
 beta = 2
-evaporation = 0.5
+rho = 0.5
+Q = 100
+
+pheromone = [
+    [1.0] * NUM_CITIES for _ in range(NUM_CITIES)
+]
 
 best_route = None
 best_distance = float('inf')
 
-for iteration in range(iterations):
+def calculate_distance(route):
+    total = 0
+    for i in range(len(route) - 1):
+        total += distance[route[i]][route[i + 1]]
+    return total
 
-    for ant in range(ants):
+def construct_route():
+    start = random.randrange(NUM_CITIES)
+    route = [start]
+    unvisited = list(range(NUM_CITIES))
+    unvisited.remove(start)
 
-        route = [0]
-        unvisited = list(range(1, n))
+    while unvisited:
+        current = route[-1]
+        probabilities = []
 
-        while unvisited:
+        for city in unvisited:
+            p = pheromone[current][city] ** alpha
+            h = (1 / distance[current][city]) ** beta
+            probabilities.append(p * h)
 
-            current = route[-1]
+        total = sum(probabilities)
+        probabilities = [p / total for p in probabilities]
 
-            probabilities = []
+        next_city = random.choices(
+            unvisited, weights=probabilities
+        )[0]
 
-            for city in unvisited:
-                value = (
-                    pheromone[current][city] ** alpha
-                    * (1 / distance[current][city]) ** beta
-                )
-                probabilities.append(value)
+        route.append(next_city)
+        unvisited.remove(next_city)
 
-            total = sum(probabilities)
-            probabilities = [p / total for p in probabilities]
+    route.append(start)
+    return route
 
-            next_city = random.choices(
-                unvisited, weights=probabilities
-            )[0]
+for iteration in range(ITERATIONS):
 
-            route.append(next_city)
-            unvisited.remove(next_city)
+    routes = []
 
-        route.append(0)
+    for ant in range(NUM_ANTS):
+        route = construct_route()
+        d = calculate_distance(route)
+        routes.append((route, d))
 
-        total_distance = sum(
-            distance[route[i]][route[i + 1]]
-            for i in range(n)
-        )
-
-        if total_distance < best_distance:
-            best_distance = total_distance
+        if d < best_distance:
+            best_distance = d
             best_route = route.copy()
 
-        # Update pheromone
-        for i in range(n):
-            a = route[i]
-            b = route[i + 1]
-            pheromone[a][b] += 1 / total_distance
-            pheromone[b][a] += 1 / total_distance
+    # Pheromone evaporation
+    for i in range(NUM_CITIES):
+        for j in range(NUM_CITIES):
+            pheromone[i][j] *= (1 - rho)
 
-    # Evaporate pheromone
-    for i in range(n):
-        for j in range(n):
-            pheromone[i][j] *= (1 - evaporation)
+    # Pheromone deposit
+    for route, d in routes:
+        deposit = Q / d
+
+        for i in range(len(route) - 1):
+            a, b = route[i], route[i + 1]
+            pheromone[a][b] += deposit
+            pheromone[b][a] += deposit
 
 print("Best Route:", best_route)
 print("Shortest Distance:", best_distance)
