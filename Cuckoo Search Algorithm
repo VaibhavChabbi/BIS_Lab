@@ -1,0 +1,44 @@
+import random
+import math
+
+def fitness(x):
+    return x ** 2
+
+n = 15
+iterations = 100
+pa = 0.25
+
+# Initialize nests
+nests = [random.uniform(-10, 10) for _ in range(n)]
+
+best = min(nests, key=fitness)
+
+for iteration in range(iterations):
+
+    for i in range(n):
+
+        # Generate a new solution using Levy-like random step
+        step = random.gauss(0, 1)
+        new_solution = nests[i] + step
+
+        new_solution = max(-10, min(10, new_solution))
+
+        # Select a random nest
+        j = random.randrange(n)
+
+        if fitness(new_solution) < fitness(nests[j]):
+            nests[j] = new_solution
+
+    # Abandon some nests
+    for i in range(n):
+        if random.random() < pa:
+            nests[i] = random.uniform(-10, 10)
+
+    # Update best solution
+    current_best = min(nests, key=fitness)
+
+    if fitness(current_best) < fitness(best):
+        best = current_best
+
+print("Best Solution:", round(best, 5))
+print("Minimum Fitness:", round(fitness(best), 8))
