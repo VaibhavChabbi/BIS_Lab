@@ -1,0 +1,95 @@
+
+import random
+
+# Parameters
+POPULATION_SIZE = 10
+CHROMOSOME_LENGTH = 16
+GENERATIONS = 100
+CROSSOVER_RATE = 0.8
+MUTATION_RATE = 0.01
+
+# Objective function
+def objective(x):
+    return x ** 2
+
+# Gene expression: Convert binary chromosome into x
+def gene_expression(chromosome):
+    binary_value = int("".join(map(str, chromosome)), 2)
+
+    max_value = (2 ** CHROMOSOME_LENGTH) - 1
+
+    x = -10 + (binary_value / max_value) * 20
+
+    return x
+
+# Fitness evaluation
+def fitness(chromosome):
+    x = gene_expression(chromosome)
+    return 1 / (1 + objective(x))
+
+# Initialize population
+population = [
+    [random.randint(0, 1) for _ in range(CHROMOSOME_LENGTH)]
+    for _ in range(POPULATION_SIZE)
+]
+
+# Selection using tournament selection
+def selection(population):
+    candidates = random.sample(population, 3)
+    return max(candidates, key=fitness).copy()
+
+# Single-point crossover
+def crossover(parent1, parent2):
+    if random.random() < CROSSOVER_RATE:
+        point = random.randint(1, CHROMOSOME_LENGTH - 1)
+
+        child1 = parent1[:point] + parent2[point:]
+        child2 = parent2[:point] + parent1[point:]
+
+        return child1, child2
+
+    return parent1.copy(), parent2.copy()
+
+# Mutation
+def mutation(chromosome):
+    for i in range(CHROMOSOME_LENGTH):
+        if random.random() < MUTATION_RATE:
+            chromosome[i] = 1 - chromosome[i]
+
+    return chromosome
+
+# Main algorithm
+for generation in range(GENERATIONS):
+
+    population.sort(key=fitness, reverse=True)
+
+    # Preserve the best chromosome
+    new_population = [population[0].copy()]
+
+    while len(new_population) < POPULATION_SIZE:
+
+        parent1 = selection(population)
+        parent2 = selection(population)
+
+        child1, child2 = crossover(parent1, parent2)
+
+        child1 = mutation(child1)
+        child2 = mutation(child2)
+
+        new_population.append(child1)
+
+        if len(new_population) < POPULATION_SIZE:
+            new_population.append(child2)
+
+    population = new_population
+
+# Find best chromosome
+best = max(population, key=fitness)
+
+# Gene expression
+best_x = gene_expression(best)
+
+print("Best Chromosome:", best)
+print("Expressed Solution:", round(best_x, 6))
+print("Minimum Fitness Value:", round(objective(best_x), 8))
+print("Fitness Score:", round(fitness(best), 8))
