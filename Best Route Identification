@@ -1,95 +1,158 @@
 
 import random
+import math
 
-# Parameters
-POPULATION_SIZE = 10
-CHROMOSOME_LENGTH = 16
-GENERATIONS = 100
-CROSSOVER_RATE = 0.8
-MUTATION_RATE = 0.01
+random.seed(42)
 
-# Objective function
-def objective(x):
-    return x ** 2
+# Step 1: Define 10 cities using coordinates
+cities = {
+    1: (2, 3),
+    2: (5, 4),
+    3: (1, 8),
+    4: (7, 7),
+    5: (9, 2),
+    6: (4, 9),
+    7: (8, 5),
+    8: (3, 1),
+    9: (6, 2),
+    10: (10, 8)
+}
 
-# Gene expression: Convert binary chromosome into x
-def gene_expression(chromosome):
-    binary_value = int("".join(map(str, chromosome)), 2)
+n = len(cities)
 
-    max_value = (2 ** CHROMOSOME_LENGTH) - 1
+# Step 2: Calculate distance between every pair of cities
+distance = [[0.0] * n for _ in range(n)]
 
-    x = -10 + (binary_value / max_value) * 20
+for i in range(n):
+    for j in range(n):
+        x1, y1 = cities[i + 1]
+        x2, y2 = cities[j + 1]
 
-    return x
+        distance[i][j] = math.sqrt(
+            (x2 - x1)**2 + (y2 - y1)**2
+        )
 
-# Fitness evaluation
-def fitness(chromosome):
-    x = gene_expression(chromosome)
-    return 1 / (1 + objective(x))
+# Step 3: Initialize ACO parameters
+num_ants = 20
+iterations = 100
 
-# Initialize population
-population = [
-    [random.randint(0, 1) for _ in range(CHROMOSOME_LENGTH)]
-    for _ in range(POPULATION_SIZE)
+alpha = 1.0       # Pheromone importance
+beta = 2.0        # Distance importance
+rho = 0.5         # Evaporation rate
+Q = 100           # Pheromone constant
+
+# Initialize pheromone values
+pheromone = [
+    [1.0 if i != j else 0.0 for j in range(n)]
+    for i in range(n)
 ]
 
-# Selection using tournament selection
-def selection(population):
-    candidates = random.sample(population, 3)
-    return max(candidates, key=fitness).copy()
+# Step 4: Initialize global best solution
+best_route = None
+best_distance = float('inf')
 
-# Single-point crossover
-def crossover(parent1, parent2):
-    if random.random() < CROSSOVER_RATE:
-        point = random.randint(1, CHROMOSOME_LENGTH - 1)
+print("ANT COLONY OPTIMIZATION")
+print("Number of Cities:", n)
+print("Number of Ants:", num_ants)
+print("Number of Iterations:", iterations)
 
-        child1 = parent1[:point] + parent2[point:]
-        child2 = parent2[:point] + parent1[point:]
+# Step 5: Execute ACO
+for iteration in range(1, iterations + 1):
 
-        return child1, child2
+    ant_routes = []
 
-    return parent1.copy(), parent2.copy()
+    # Each ant constructs a route
+    for ant in range(num_ants):
 
-# Mutation
-def mutation(chromosome):
-    for i in range(CHROMOSOME_LENGTH):
-        if random.random() < MUTATION_RATE:
-            chromosome[i] = 1 - chromosome[i]
+        start = random.randrange(n)
 
-    return chromosome
+        route = [start]
+        unvisited = set(range(n))
+        unvisited.remove(start)
 
-# Main algorithm
-for generation in range(GENERATIONS):
+        # Visit all remaining cities
+        while unvisited:
 
-    population.sort(key=fitness, reverse=True)
+            current = route[-1]
+            choices = sorted(unvisited)
 
-    # Preserve the best chromosome
-    new_population = [population[0].copy()]
+            probabilities = []
 
-    while len(new_population) < POPULATION_SIZE:
+            for city in choices:
 
-        parent1 = selection(population)
-        parent2 = selection(population)
+                tau = pheromone[current][city] ** alpha
 
-        child1, child2 = crossover(parent1, parent2)
+                eta = (1 / distance[current][city]) ** beta
 
-        child1 = mutation(child1)
-        child2 = mutation(child2)
+                probabilities.append(tau * eta)
 
-        new_population.append(child1)
+            # Select next city probabilistically
+            next_city = random.choices(
+                choices,
+                weights=probabilities,
+                k=1
+            )[0]
 
-        if len(new_population) < POPULATION_SIZE:
-            new_population.append(child2)
+            route.append(next_city)
+            unvisited.remove(next_city)
 
-    population = new_population
+        # Return to starting city
+        route.append(start)
 
-# Find best chromosome
-best = max(population, key=fitness)
+        # Calculate total route distance
+        total_distance = sum(
+            distance[route[i]][route[i + 1]]
+            for i in range(n)
+        )
 
-# Gene expression
-best_x = gene_expression(best)
+        ant_routes.append((route, total_distance))
 
-print("Best Chromosome:", best)
-print("Expressed Solution:", round(best_x, 6))
-print("Minimum Fitness Value:", round(objective(best_x), 8))
-print("Fitness Score:", round(fitness(best), 8))
+        # Update global best route
+        if total_distance < best_distance:
+            best_distance = total_distance
+            best_route = route.copy()
+
+    # Step 6: Evaporate pheromones
+    for i in range(n):
+        for j in range(n):
+            if i != j:
+                pheromone[i][j] *= (1 - rho)
+
+    # Step 7: Deposit pheromones based on route quality
+    for route, total_distance in ant_routes:
+
+        deposit = Q / total_distance
+
+        for i in range(n):
+
+            city1 = route[i]
+            city2 = route[i + 1]
+
+            pheromone[city1][city2] += deposit
+            pheromone[city2][city1] += deposit
+
+    # Step 8: Display best route after every 10 iterations
+    if iteration % 10 == 0:
+
+        display_route = [
+            city + 1 for city in best_route
+        ]
+
+        print(
+            f"Iteration: {iteration} | "
+            f"Best Distance: {best_distance:.2f}"
+        )
+
+# Step 9: Display final result
+print("\n===== FINAL RESULT =====")
+
+print(
+    "Best Route:",
+    " -> ".join(
+        str(city + 1) for city in best_route
+    )
+)
+
+print("Shortest Total Distance:", round(best_distance, 2))
+
+print("Optimization Completed Successfully")
