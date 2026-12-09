@@ -1,0 +1,37 @@
+import random
+
+n = 10
+particles = [random.uniform(-10, 10) for _ in range(n)]
+velocities = [0.0] * n
+
+pbest = particles.copy()
+gbest = min(pbest, key=lambda x: x**2)
+
+w = 0.5
+c1 = 1.5
+c2 = 1.5
+
+for iteration in range(100):
+
+    for i in range(n):
+
+        r1 = random.random()
+        r2 = random.random()
+
+        velocities[i] = (
+            w * velocities[i]
+            + c1 * r1 * (pbest[i] - particles[i])
+            + c2 * r2 * (gbest - particles[i])
+        )
+
+        particles[i] += velocities[i]
+
+        particles[i] = max(-10, min(10, particles[i]))
+
+        if particles[i]**2 < pbest[i]**2:
+            pbest[i] = particles[i]
+
+    gbest = min(pbest, key=lambda x: x**2)
+
+print("Best Solution:", round(gbest, 5))
+print("Minimum Fitness:", round(gbest**2, 8))
